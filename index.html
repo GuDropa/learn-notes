@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Treino de Notas para Violino</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      :root {
+        --bg: #050816;
+        --bg-alt: #0b1020;
+        --card: #111827;
+        --accent: #38bdf8;
+        --accent-soft: rgba(56, 189, 248, 0.15);
+        --accent-strong: #06b6d4;
+        --danger: #f97373;
+        --success: #4ade80;
+        --text: #e5e7eb;
+        --muted: #9ca3af;
+        --border: #1f2937;
+        --radius-lg: 16px;
+        --radius-md: 999px;
+        --shadow-soft: 0 18px 45px rgba(15, 23, 42, 0.7);
+      }
+
+      *, *::before, *::after { box-sizing: border-box; }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: radial-gradient(circle at top, #1f2937 0, #020617 40%, #020617 100%);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+      }
+
+      .app { width: 100%; max-width: 960px; }
+
+      .app-header { text-align: center; margin-bottom: 20px; }
+      .app-header h1 { margin: 0 0 8px; font-size: clamp(1.6rem, 3vw, 2rem); letter-spacing: 0.04em; }
+      .app-header p { margin: 0; color: var(--muted); }
+
+      .card {
+        background: linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(3, 7, 18, 0.96));
+        border-radius: var(--radius-lg);
+        padding: 20px 20px 24px;
+        box-shadow: var(--shadow-soft);
+        border: 1px solid var(--border);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: -40%;
+        background: radial-gradient(circle at top left, rgba(56, 189, 248, 0.18), transparent 60%),
+          radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.2), transparent 55%);
+        opacity: 0.35;
+        pointer-events: none;
+      }
+
+      .card > * { position: relative; z-index: 1; }
+
+      .status-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+        font-size: 0.9rem;
+        color: var(--muted);
+      }
+
+      .staff-container {
+        background: radial-gradient(circle at top, var(--accent-soft), transparent 55%);
+        border-radius: 14px;
+        padding: 14px 16px;
+        border: 1px solid rgba(148, 163, 184, 0.2);
+        margin-bottom: 16px;
+      }
+
+      #staff-canvas {
+        width: 100%;
+        display: block;
+        border-radius: 12px;
+        background: #0b1120;
+      }
+
+      .options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .option-btn {
+        border-radius: var(--radius-md);
+        border: 1px solid rgba(148, 163, 184, 0.6);
+        padding: 10px 14px;
+        background: rgba(15, 23, 42, 0.9);
+        color: var(--text);
+        font-size: 0.98rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all 0.16s ease-out;
+      }
+
+      .option-btn:hover:not(:disabled) {
+        background: rgba(15, 23, 42, 1);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4);
+        transform: translateY(-1px);
+      }
+
+      .option-btn:disabled { cursor: default; opacity: 0.75; }
+
+      .option-btn.correct {
+        border-color: var(--success);
+        background: rgba(22, 163, 74, 0.08);
+        box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.4);
+      }
+
+      .option-btn.incorrect {
+        border-color: var(--danger);
+        background: rgba(239, 68, 68, 0.08);
+        box-shadow: 0 0 0 1px rgba(248, 113, 113, 0.4);
+      }
+
+      .feedback { min-height: 22px; font-size: 0.95rem; margin-bottom: 12px; }
+      .feedback.correct { color: var(--success); }
+      .feedback.incorrect { color: var(--danger); }
+
+      .primary, .secondary {
+        border-radius: var(--radius-md);
+        border: none;
+        padding: 10px 18px;
+        font-size: 0.98rem;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all 0.15s ease-out;
+      }
+
+      .primary {
+        background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+        color: #0f172a;
+        font-weight: 600;
+      }
+
+      .primary:disabled { opacity: 0.55; cursor: default; }
+      .primary:not(:disabled):hover {
+        transform: translateY(-1px);
+        box-shadow: 0 12px 30px rgba(56, 189, 248, 0.35);
+      }
+
+      .secondary {
+        margin-top: 8px;
+        background: rgba(15, 23, 42, 0.9);
+        color: var(--text);
+        border: 1px solid rgba(148, 163, 184, 0.5);
+      }
+
+      .secondary:hover {
+        background: rgba(15, 23, 42, 1);
+        transform: translateY(-1px);
+      }
+
+      .final-result {
+        margin-top: 18px;
+        padding-top: 12px;
+        border-top: 1px dashed rgba(148, 163, 184, 0.5);
+      }
+
+      .hidden { display: none; }
+
+      .app-footer {
+        text-align: center;
+        margin-top: 12px;
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+
+      @media (max-width: 640px) {
+        body { padding: 16px; }
+        .card { padding: 16px 14px 18px; }
+        .options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <h1>Treino de Leitura de Partitura (Violino)</h1>
+        <p>Memorize as notas na clave de sol respondendo ao questionário.</p>
+      </header>
+
+      <main class="card">
+        <div class="status-bar">
+          <span id="question-counter">Pergunta 0 / 0</span>
+          <span id="score-counter">Acertos: 0</span>
+        </div>
+
+        <div class="staff-container">
+          <canvas id="staff-canvas" width="600" height="220" aria-label="Partitura com a nota atual"></canvas>
+        </div>
+
+        <div class="options" id="options-container"></div>
+
+        <div class="feedback" id="feedback"></div>
+
+        <button id="next-button" class="primary" disabled>Próxima questão</button>
+
+        <div class="final-result hidden" id="final-result">
+          <h2>Resultado Final</h2>
+          <p id="final-score-text"></p>
+          <button id="restart-button" class="secondary">Tentar novamente</button>
+        </div>
+      </main>
+
+      <footer class="app-footer">
+        <small>
+          Dica: concentre-se na posição da nota na pauta para memorizar o nome,
+          não apenas na posição no violino.
+        </small>
+      </footer>
+    </div>
+
+    <script>
+      const NOTES = [
+        { name: "Ré", solfege: "re", pitchOffset: 0, octaveLabel: "D4" },
+        { name: "Mi", solfege: "mi", pitchOffset: 1, octaveLabel: "E4" },
+        { name: "Fá", solfege: "fa", pitchOffset: 2, octaveLabel: "F4" },
+        { name: "Sol", solfege: "sol", pitchOffset: 3, octaveLabel: "G4" },
+        { name: "Lá", solfege: "la", pitchOffset: 4, octaveLabel: "A4" },
+        { name: "Si", solfege: "si", pitchOffset: 5, octaveLabel: "B4" },
+        { name: "Dó", solfege: "do", pitchOffset: 6, octaveLabel: "C5" },
+        { name: "Ré", solfege: "re", pitchOffset: 7, octaveLabel: "D5" },
+        { name: "Mi", solfege: "mi", pitchOffset: 8, octaveLabel: "E5" },
+        { name: "Fá", solfege: "fa", pitchOffset: 9, octaveLabel: "F5" },
+        { name: "Sol", solfege: "sol", pitchOffset: 10, octaveLabel: "G5" },
+        { name: "Lá", solfege: "la", pitchOffset: 11, octaveLabel: "A5" },
+        { name: "Si", solfege: "si", pitchOffset: 12, octaveLabel: "B5" },
+        { name: "Dó", solfege: "do", pitchOffset: 13, octaveLabel: "C6" },
+      ];
+
+      function shuffle(array) {
+        const arr = array.slice();
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+      }
+
+      function getDistinctSolfege() {
+        return Array.from(new Set(NOTES.map((n) => n.solfege)));
+      }
+
+      function generateQuestionSet() {
+        return shuffle(NOTES);
+      }
+
+      let questions = [];
+      let currentIndex = 0;
+      let score = 0;
+      let hasAnsweredCurrent = false;
+
+      const canvas = document.getElementById("staff-canvas");
+      const ctx = canvas.getContext("2d");
+      const optionsContainer = document.getElementById("options-container");
+      const feedbackEl = document.getElementById("feedback");
+      const nextButton = document.getElementById("next-button");
+      const restartButton = document.getElementById("restart-button");
+      const questionCounterEl = document.getElementById("question-counter");
+      const scoreCounterEl = document.getElementById("score-counter");
+      const finalResultEl = document.getElementById("final-result");
+      const finalScoreTextEl = document.getElementById("final-score-text");
+
+      function drawStaffBackground() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "#0b1120";
+        ctx.fillRect(0, 0, w, h);
+        const { staffTop, spacing } = getStaffConstants();
+        const margin = 40 * (h / 220);
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.lineWidth = 1.4 * (h / 220);
+        ctx.lineCap = "round";
+        for (let i = 0; i < 5; i++) {
+          const y = staffTop + i * spacing;
+          ctx.beginPath();
+          ctx.moveTo(margin, y);
+          ctx.lineTo(w - margin, y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(15,23,42,0.7)";
+        ctx.fillRect(margin - 4, staffTop - 10 * (h / 220), 4, spacing * 4 + 20 * (h / 220));
+      }
+
+      function drawTrebleClef() {
+        const w = canvas.width;
+        const h = canvas.height;
+        const x = 80;
+        const y = h / 2;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(1.0, 1.0);
+        ctx.beginPath();
+        ctx.moveTo(0, -50);
+        ctx.bezierCurveTo(-20, -60, -30, -30, -10, -15);
+        ctx.bezierCurveTo(15, 0, 20, 20, 0, 30);
+        ctx.bezierCurveTo(-20, 40, -20, 65, 0, 72);
+        ctx.bezierCurveTo(18, 78, 30, 60, 18, 48);
+        ctx.bezierCurveTo(6, 36, -10, 40, -8, 50);
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function getStaffConstants() {
+        const h = canvas.height;
+        const scale = h / 220;
+        const spacing = 12 * scale;
+        const staffTop = h / 2 - 40 * scale;
+        const staffBottom = staffTop + 4 * spacing;
+        const halfStep = spacing / 2;
+        return { staffTop, staffBottom, spacing, halfStep, scale };
+      }
+
+      function pitchToY(pitchOffset) {
+        const { staffTop, staffBottom, halfStep } = getStaffConstants();
+        // Clave de sol: linha inferior = E4 (pitchOffset 1), linha superior = F5 (pitchOffset 9)
+        // Cada semitom = halfStep em Y (subir = diminuir Y)
+        const e4Y = staffBottom;
+        return e4Y - (pitchOffset - 1) * halfStep;
+      }
+
+      function drawLedgerLines(y) {
+        const w = canvas.width;
+        const { staffTop, staffBottom, halfStep, scale } = getStaffConstants();
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.lineWidth = 1.3 * scale;
+        const ledgerWidth = 56 * scale;
+        const cx = w / 2;
+        if (y > staffBottom) {
+          const stepsBelow = Math.round((y - staffBottom) / halfStep);
+          for (let i = 1; i <= stepsBelow; i++) {
+            const ly = staffBottom + i * halfStep;
+            ctx.beginPath();
+            ctx.moveTo(cx - ledgerWidth / 2, ly);
+            ctx.lineTo(cx + ledgerWidth / 2, ly);
+            ctx.stroke();
+          }
+        }
+        if (y < staffTop) {
+          const stepsAbove = Math.round((staffTop - y) / halfStep);
+          for (let i = 1; i <= stepsAbove; i++) {
+            const ly = staffTop - i * halfStep;
+            ctx.beginPath();
+            ctx.moveTo(cx - ledgerWidth / 2, ly);
+            ctx.lineTo(cx + ledgerWidth / 2, ly);
+            ctx.stroke();
+          }
+        }
+      }
+
+      function drawNote(pitchOffset) {
+        drawStaffBackground();
+        drawTrebleClef();
+        const w = canvas.width;
+        const h = canvas.height;
+        const scale = h / 220;
+        const { staffTop, spacing } = getStaffConstants();
+        const y = pitchToY(pitchOffset);
+        drawLedgerLines(y);
+        const radiusX = 11 * scale;
+        const radiusY = 8 * scale;
+        const middleLineY = staffTop + 2 * spacing;
+        const stemUp = y > middleLineY;
+        ctx.save();
+        ctx.translate(w / 2, y);
+        ctx.rotate((stemUp ? 20 : -20) * (Math.PI / 180));
+        ctx.beginPath();
+        ctx.ellipse(0, 0, radiusX, radiusY, 0, 0, Math.PI * 2);
+        const gradient = ctx.createRadialGradient(-4, -3, 2, 0, 0, 14);
+        gradient.addColorStop(0, "#f9fafb");
+        gradient.addColorStop(1, "#38bdf8");
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1.1 * scale;
+        ctx.stroke();
+        ctx.restore();
+        const stemHeight = 40 * scale;
+        const stemX = w / 2 + (stemUp ? -radiusX + 2 : radiusX - 2);
+        ctx.beginPath();
+        if (stemUp) {
+          ctx.moveTo(stemX, y + radiusY);
+          ctx.lineTo(stemX, y + radiusY + stemHeight);
+        } else {
+          ctx.moveTo(stemX, y - radiusY);
+          ctx.lineTo(stemX, y - radiusY - stemHeight);
+        }
+        ctx.strokeStyle = "#e5e7eb";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      function buildOptions(correctNote) {
+        const allSolfege = getDistinctSolfege();
+        const wrongOptions = allSolfege.filter((s) => s !== correctNote.solfege);
+        const picked = shuffle(wrongOptions).slice(0, 3);
+        return shuffle([correctNote.solfege, ...picked]);
+      }
+
+      function renderQuestion() {
+        const q = questions[currentIndex];
+        drawNote(q.pitchOffset);
+        questionCounterEl.textContent = `Pergunta ${currentIndex + 1} / ${questions.length}`;
+        scoreCounterEl.textContent = `Acertos: ${score}`;
+        optionsContainer.innerHTML = "";
+        feedbackEl.textContent = "";
+        feedbackEl.className = "feedback";
+        hasAnsweredCurrent = false;
+        nextButton.disabled = true;
+        finalResultEl.classList.add("hidden");
+        const options = buildOptions(q);
+        options.forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "option-btn";
+          btn.textContent = opt.toUpperCase();
+          btn.addEventListener("click", () => handleAnswerClick(btn, opt, q));
+          optionsContainer.appendChild(btn);
+        });
+      }
+
+      function handleAnswerClick(button, chosenSolfege, question) {
+        if (hasAnsweredCurrent) return;
+        hasAnsweredCurrent = true;
+        const buttons = Array.from(document.querySelectorAll(".option-btn"));
+        buttons.forEach((b) => (b.disabled = true));
+        const isCorrect = chosenSolfege === question.solfege;
+        if (isCorrect) {
+          score++;
+          button.classList.add("correct");
+          feedbackEl.textContent = "✔ Resposta correta! Muito bem!";
+          feedbackEl.classList.add("correct");
+        } else {
+          button.classList.add("incorrect");
+          feedbackEl.textContent = `✖ Resposta incorreta. A nota correta era "${question.solfege.toUpperCase()}".`;
+          feedbackEl.classList.add("incorrect");
+          buttons.forEach((b) => {
+            if (b.textContent.toLowerCase() === question.solfege) {
+              b.classList.add("correct");
+            }
+          });
+        }
+        nextButton.disabled = false;
+        nextButton.textContent = currentIndex === questions.length - 1 ? "Ver resultado final" : "Próxima questão";
+      }
+
+      function showFinalResult() {
+        finalResultEl.classList.remove("hidden");
+        finalScoreTextEl.textContent = `Você acertou ${score} de ${questions.length} questões.`;
+      }
+
+      function goToNextQuestion() {
+        if (!hasAnsweredCurrent) return;
+        if (currentIndex < questions.length - 1) {
+          currentIndex++;
+          renderQuestion();
+        } else {
+          drawStaffBackground();
+          drawTrebleClef();
+          optionsContainer.innerHTML = "";
+          feedbackEl.textContent = "";
+          feedbackEl.className = "feedback";
+          nextButton.disabled = true;
+          nextButton.textContent = "Concluído";
+          showFinalResult();
+        }
+      }
+
+      function restartQuiz() {
+        score = 0;
+        currentIndex = 0;
+        hasAnsweredCurrent = false;
+        questions = generateQuestionSet();
+        nextButton.disabled = true;
+        nextButton.textContent = "Próxima questão";
+        renderQuestion();
+      }
+
+      nextButton.addEventListener("click", goToNextQuestion);
+      restartButton.addEventListener("click", restartQuiz);
+
+      function init() {
+        const ratio = window.devicePixelRatio || 1;
+        const displayWidth = canvas.clientWidth || 600;
+        const displayHeight = canvas.clientHeight || 220;
+        canvas.width = displayWidth * ratio;
+        canvas.height = displayHeight * ratio;
+        canvas.style.width = displayWidth + "px";
+        canvas.style.height = displayHeight + "px";
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        questions = generateQuestionSet();
+        renderQuestion();
+      }
+
+      window.addEventListener("load", init);
+      window.addEventListener("resize", () => {
+        const ratio = window.devicePixelRatio || 1;
+        const displayWidth = canvas.clientWidth || 600;
+        const displayHeight = canvas.clientHeight || 220;
+        canvas.width = displayWidth * ratio;
+        canvas.height = displayHeight * ratio;
+        canvas.style.width = displayWidth + "px";
+        canvas.style.height = displayHeight + "px";
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (questions.length > 0) {
+          const q = questions[currentIndex];
+          drawNote(q.pitchOffset);
+        }
+      });
+    </script>
+  </body>
+</html>
